@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """
-Local poller — runs on dev machine when VPS IP is blocked by ESO.
-Uses Playwright (headless Chrome) to bypass TLS/WAF restrictions.
-Runs as a persistent daemon with a single reused browser instance.
+Local backup poller — runs on dev machine, pushes only when the VPS is stale.
+
+Acts as a hot standby: fetches ESO data every 5 min via Playwright (headless
+Chrome, bypasses TLS/WAF), but commits and pushes only when the latest remote
+timestamp is older than BACKUP_THRESHOLD seconds (default 15 min = 3 missed
+VPS cycles).  When the VPS recovers it will push again and local silently
+steps back — no coordination needed.
+
 Start: python3 local_poller.py
 Stop:  kill $(cat /tmp/local_poller.pid)
 """
@@ -23,10 +28,21 @@ DATA_DIR      = DATA_WORKTREE / 'data'
 LOCK_FILE     = Path('/tmp/local_poller.lock')
 PID_FILE      = Path('/tmp/local_poller.pid')
 LOG_FILE      = Path('/tmp/poller.log')
-INTERVAL      = 300  # seconds
+INTERVAL          = 300   # seconds between polls
+BACKUP_THRESHOLD  = 900   # push only when remote is older than this (15 min)
 
 os.environ['DATA_DIR'] = str(DATA_DIR)
-sys.path.insert(0, str(SCRIPT_DIR))
+# fetch.py lives in eso-private/ (skip-worktree on VPS, not committed to repo).
+# Try sibling of the repo root first, then same dir as this script.
+_PRIVATE_DIR = next(
+    (d for d in [
+        SCRIPT_DIR.parent.parent / 'eso-private',   # local: claude/eso-private/
+        SCRIPT_DIR.parent / 'eso-private',           # VPS layout fallback
+        SCRIPT_DIR,                                  # same dir (VPS /opt/eso-dashboard/)
+    ] if (d / 'fetch.py').exists()),
+    SCRIPT_DIR,
+)
+sys.path.insert(0, str(_PRIVATE_DIR))
 
 from playwright.sync_api import sync_playwright
 
@@ -42,6 +58,24 @@ def log(msg):
         f.write(line + '\n')
 
 
+def remote_lag_seconds() -> float:
+    """Return how many seconds ago the latest remote data point was recorded."""
+    try:
+        r = subprocess.run(
+            ['git', 'fetch', 'origin', 'data'],
+            cwd=DATA_WORKTREE, capture_output=True, timeout=15,
+        )
+        r2 = subprocess.run(
+            ['git', 'show', 'origin/data:data/latest.json'],
+            cwd=DATA_WORKTREE, capture_output=True, text=True, timeout=10,
+        )
+        ts = json.loads(r2.stdout).get('timestamp_utc', '')
+        dt = datetime.strptime(ts, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - dt).total_seconds()
+    except Exception:
+        return float('inf')   # treat as stale if anything fails
+
+
 def fetch_via_browser(page):
     page.goto(ESO_MAIN, wait_until='domcontentloaded', timeout=30000)
     gen_data = page.evaluate(f"""async () => (await fetch('{GEN_URL}')).json()""")
@@ -52,6 +86,8 @@ def fetch_via_browser(page):
 def run_once(page):
     import fetch as f
 
+    # Always fetch and store locally — every 5-min snapshot is captured
+    # regardless of whether the VPS is handling pushes.
     gen_data, flows = fetch_via_browser(page)
 
     def mock_fetch_json(url):
@@ -59,23 +95,24 @@ def run_once(page):
         if 'scada_live'    in url: return flows
         raise RuntimeError(f'Unexpected URL in mock: {url}')
 
-    orig_fetch, orig_session = f.fetch_json, f._eso_session
-    f.fetch_json   = mock_fetch_json
-    f._eso_session = lambda: None
+    orig_fetch = f.fetch_json
+    f.fetch_json = mock_fetch_json
     try:
         record = f.build_record()
     finally:
-        f.fetch_json   = orig_fetch
-        f._eso_session = orig_session
+        f.fetch_json = orig_fetch
 
     f.append_day_file(record)
+    (DATA_DIR / 'latest.json').write_text(
+        json.dumps(record, ensure_ascii=False, indent=2)
+    )
     f.write_today_alias(record['date_bg'])
     f.write_index()
 
     now = datetime.now(timezone.utc)
     f.update_prices(now.year, now.month)
 
-    months = sorted({p.stem[:7] for p in DATA_DIR.glob('2026-??-??.jsonl')})
+    months = sorted({p.stem[:7] for p in DATA_DIR.glob('20??-??-??.jsonl')})
     for ym in months:
         y, m = int(ym[:4]), int(ym[5:7])
         for cc in ('ro', 'gr'):
@@ -83,6 +120,14 @@ def run_once(page):
 
     log(f"load {record['load_mw']} MW  gen {record['gen_total_mw']} MW  "
         f"net_import {record['net_import_mw']} MW")
+
+    # Only push when the VPS is stale (backup mode).
+    lag = remote_lag_seconds()
+    if lag < BACKUP_THRESHOLD:
+        log(f'VPS current (lag {int(lag)}s) — stored locally, skipping push')
+        return
+
+    log(f'VPS stale (lag {int(lag)}s) — pushing')
 
     for script in ['compute_records.py', 'update_records_history_jsonl.py']:
         r = subprocess.run([sys.executable, str(SCRIPT_DIR / script)],
