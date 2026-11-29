@@ -2127,13 +2127,19 @@ function drawTimeline(binned, pd, dateStr, endDateStr) {
   if (pumpsTrace) traces.push(pumpsTrace);
   if (priceTrace) traces.push(priceTrace);
 
+  // For single-day view, pin x-axis to full 24h so today's chart doesn't
+  // shrink to current time — the future stays blank but the axis shows midnight.
+  const _dayRangeStart = sofiaMidnightUtcMs(dateStr) + dayStartHour * 3600000;
+  const _singleDayRange = (!isAvgRange && !isMultiDay)
+    ? [toSofiaStr(_dayRangeStart), toSofiaStr(_dayRangeStart + 86400000)] : null;
+
   Plotly.react('chart-timeline', traces, {
     ...LO,
     uirevision: `timeline-${reMode}-${eurMode}`,
     // dragmode:false (in LO) blocks click/touch-drag zoom already; pinch-zoom
     // is a separate touch gesture it doesn't cover, so pin the axes too on
     // narrow screens -- otherwise a two-finger pinch can still narrow the chart.
-    xaxis: { ...LO.xaxis, type: 'date', title: isAvgRange ? 'Час (средно за периода)' : 'Час', fixedrange: window.innerWidth < 640 },
+    xaxis: { ...LO.xaxis, type: 'date', title: isAvgRange ? 'Час (средно за периода)' : 'Час', fixedrange: window.innerWidth < 640, ...(_singleDayRange ? { range: _singleDayRange } : {}) },
     yaxis:  { ...LO.yaxis, title: yUnit, fixedrange: window.innerWidth < 640 },
     yaxis2: { title: 'EUR/MWh', overlaying: 'y', side: 'right',
               gridcolor: 'transparent', linecolor: '#e07000',
@@ -2188,10 +2194,14 @@ function drawFlowsTimeline(binned, pd, dateStr, endDateStr) {
     hovertemplate: 'Нетна позиция: %{y:.0f} MW<extra></extra>',
   });
 
+  const _fDayRangeStart = sofiaMidnightUtcMs(dateStr) + dayStartHour * 3600000;
+  const _fSingleDayRange = (!isAvgRange && !isMultiDay)
+    ? [toSofiaStr(_fDayRangeStart), toSofiaStr(_fDayRangeStart + 86400000)] : null;
+
   Plotly.react('chart-flows-ts', traces, {
     ...LO,
     uirevision: 'flows',
-    xaxis: { ...LO.xaxis, type: 'date', title: isAvgRange ? 'Час (средно за периода)' : 'Час', fixedrange: window.innerWidth < 640 },
+    xaxis: { ...LO.xaxis, type: 'date', title: isAvgRange ? 'Час (средно за периода)' : 'Час', fixedrange: window.innerWidth < 640, ...(_fSingleDayRange ? { range: _fSingleDayRange } : {}) },
     yaxis: { ...LO.yaxis, title: `MW (+ внос / − износ)`, fixedrange: window.innerWidth < 640 },
     legend: { ...LO.legend, orientation: 'h', y: window.innerWidth < 640 ? -0.28 : -0.2 },
     margin: { t: 8, b: window.innerWidth < 640 ? 120 : 90, l: 58, r: 10 },
