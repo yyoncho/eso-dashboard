@@ -175,13 +175,26 @@ async function loadDay(date, today) {
   const txt = await getText(`${BASE}/${date}.jsonl`);
   if (txt == null) return null;
   const lines = txt.trim().split('\n');
-  let batt = 0, pumps = 0, n = 0;
+  const records = [];
   for (const line of lines) {
-    let r;
-    try { r = JSON.parse(line); } catch (_) { continue; }
-    n++;
-    batt  += (r.batt_charge_mw || 0) * INTERVAL_H;
-    pumps += (r.pumps_mw || 0) * INTERVAL_H;
+    try { records.push(JSON.parse(line)); } catch (_) { continue; }
+  }
+  const n = records.length;
+  // Sort by timestamp to handle interleaved dual-poller records
+  records.sort((a, b) => (a.timestamp_utc || a.timestamp || '') < (b.timestamp_utc || b.timestamp || '') ? -1 : 1);
+  let batt = 0, pumps = 0;
+  for (let i = 0; i < n; i++) {
+    const r = records[i];
+    // Use actual interval to next record, capped at INTERVAL_H (5 min)
+    let ih = INTERVAL_H;
+    if (i < n - 1) {
+      const t0 = new Date(records[i].timestamp_utc || records[i].timestamp);
+      const t1 = new Date(records[i + 1].timestamp_utc || records[i + 1].timestamp);
+      const diff = (t1 - t0) / 3600000;  // ms → hours
+      if (diff > 0) ih = Math.min(diff, INTERVAL_H);
+    }
+    batt  += (r.batt_charge_mw || 0) * ih;
+    pumps += (r.pumps_mw || 0) * ih;
   }
   // skip incomplete days (data gaps) but always keep today, however partial
   if (n < MIN_SNAPSHOTS && date !== today) return null;
