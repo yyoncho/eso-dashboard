@@ -2194,8 +2194,9 @@ function drawFlowsTimeline(binned, pd, dateStr, endDateStr) {
     hovertemplate: 'Нетна позиция: %{y:.0f} MW<extra></extra>',
   });
 
+  const _fIsMultiDay = endDateStr && endDateStr !== dateStr;
   const _fDayRangeStart = sofiaMidnightUtcMs(dateStr) + dayStartHour * 3600000;
-  const _fSingleDayRange = (!isAvgRange && !isMultiDay)
+  const _fSingleDayRange = (!isAvgRange && !_fIsMultiDay)
     ? [toSofiaStr(_fDayRangeStart), toSofiaStr(_fDayRangeStart + 86400000)] : null;
 
   Plotly.react('chart-flows-ts', traces, {
