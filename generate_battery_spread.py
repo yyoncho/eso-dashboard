@@ -93,30 +93,52 @@ def load_ember():
     return {d: [p for _, p in sorted(v)] for d, v in day_hours.items()}
 
 
-def main():
-    sdac  = load_sdac()
-    ember = load_ember()
+def load_existing():
+    """Load previously computed results so VPS (no Ember) keeps historic data."""
+    try:
+        d = json.load(open(OUT_PATH))
+        return dict(zip(d['days'], zip(d['charge'], d['discharge'], d['spread'], d.get('source', ['ember'] * len(d['days'])))))
+    except (FileNotFoundError, KeyError):
+        return {}
 
-    # Merge: SDAC wins when available
-    all_days = {**ember, **sdac}
+
+def main():
+    sdac     = load_sdac()
+    ember    = load_ember()
+    existing = load_existing()
+
+    # Build price dict: existing history first, then Ember (overrides old computed),
+    # then SDAC (highest priority).  For days covered by SDAC we don't need prices
+    # from other sources — we recompute directly from SDAC.
+    # First collect all dates we'll compute fresh (SDAC + Ember).
+    fresh_prices = {**ember, **sdac}
+
+    # Existing computed rows that have no fresh-price source keep their values.
+    all_dates = sorted(set(existing.keys()) | set(fresh_prices.keys()))
 
     days, charge_arr, discharge_arr, spread_arr, source_arr = [], [], [], [], []
     skipped = 0
 
-    for date in sorted(all_days.keys()):
-        prices = all_days[date]
-        if len(prices) < WINDOW_H:
-            skipped += 1
+    for date in all_dates:
+        if date in fresh_prices:
+            prices = fresh_prices[date]
+            if len(prices) < WINDOW_H:
+                skipped += 1
+                continue
+            charge    = best_window(prices, WINDOW_H, pick_max=False)
+            discharge = best_window(prices, WINDOW_H, pick_max=True)
+            src = 'sdac' if date in sdac else 'ember'
+        elif date in existing:
+            ch, dis, sp, src = existing[date]
+            charge, discharge = ch, dis
+        else:
             continue
-
-        charge    = best_window(prices, WINDOW_H, pick_max=False)
-        discharge = best_window(prices, WINDOW_H, pick_max=True)
 
         days.append(date)
         charge_arr.append(round(charge, 2))
         discharge_arr.append(round(discharge, 2))
         spread_arr.append(round(discharge - charge, 2))
-        source_arr.append('sdac' if date in sdac else 'ember')
+        source_arr.append(src)
 
     sdac_days  = sum(1 for s in source_arr if s == 'sdac')
     ember_days = sum(1 for s in source_arr if s == 'ember')
