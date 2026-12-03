@@ -200,8 +200,10 @@ function render() {
   const { days, spread } = plotData;
   const ma = rollingMean(spread, maWindow);
 
+  const ma7 = rollingMean(spread, 7);
   const traces = [
-    { x: days, y: ma, name: `${maWindow}д MA спред (EUR/MWh)`, mode: 'lines', line: { color: '#1a6fbf', width: 2.5 } },
+    { x: days, y: ma7, name: '7д MA', mode: 'lines', line: { color: '#e07000', width: 1.5 } },
+    { x: days, y: ma,  name: `${maWindow}д MA`, mode: 'lines', line: { color: '#1a6fbf', width: 2.5 } },
   ];
 
   const layout = {
