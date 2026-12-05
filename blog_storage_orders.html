@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storage Orders — Край на лошото наддаване — БГ Eнергетика</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, Helvetica, sans-serif; background: #eef3f8; color: #1a2233; font-size: 14px; }
+
+header {
+  background: linear-gradient(180deg, #004494 0%, #003070 100%);
+  color: #fff;
+  border-bottom: 3px solid #ffd700;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+header h1 { font-size: 1rem; font-weight: 700; }
+header a  { color: rgba(255,255,255,0.72); font-size: 0.78rem; text-decoration: none; }
+header a:hover { color: #fff; }
+
+.page { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+
+/* article header */
+.article-header {
+  background: #fff;
+  border: 1px solid #c5d8ee;
+  border-top: 4px solid #004494;
+  border-radius: 4px;
+  padding: 20px 24px 16px;
+  margin-bottom: 16px;
+}
+.eyebrow {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #004494;
+  margin-bottom: 8px;
+}
+.article-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #003070;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+.article-header .deck {
+  font-size: 0.88rem;
+  color: #4a6080;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+.dateline { font-size: 0.72rem; color: #8898b0; margin-top: 10px; }
+
+/* kpi strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+@media (max-width: 600px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+
+.kpi {
+  background: #fff;
+  border: 1px solid #c5d8ee;
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+.kpi { border-top: 3px solid #004494; }
+.kpi-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.07em; color: #5a7090; margin-bottom: 4px; }
+.kpi-val   { font-size: 1.25rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-val { color: #003070; }
+.kpi-sub { font-size: 0.65rem; color: #7a8aaa; margin-top: 3px; line-height: 1.4; }
+
+/* panel */
+.panel { background: #fff; border: 1px solid #c5d8ee; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+.panel-header {
+  background: #004494; color: #fff; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; padding: 7px 12px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+}
+.panel-body { padding: 14px 16px; }
+
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; color: rgba(255,255,255,0.8); }
+.swatch-bar  { width: 10px; height: 10px; border-radius: 2px; background: #b8c4d4; display: inline-block; }
+.swatch-line { width: 16px; height: 3px; border-radius: 1px; background: #2a7bbf; display: inline-block; }
+
+#chart, #fleet { width: 100%; height: 300px; }
+
+/* body text */
+.section { margin-bottom: 20px; }
+.section-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #004494; margin-bottom: 6px; }
+.section h3 { font-size: 1rem; font-weight: 700; color: #003070; margin-bottom: 8px; }
+.section p { font-size: 0.85rem; color: #3a4a60; line-height: 1.65; margin-bottom: 10px; }
+.section p strong { color: #1a2233; }
+.section p code { background: #eef3f8; border: 1px solid #c5d8ee; border-radius: 3px; padding: 1px 5px; font-size: 0.82rem; color: #003070; font-family: monospace; }
+
+/* table */
+.table-wrap { overflow-x: auto; margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 460px; font-size: 0.78rem; }
+thead th { background: #e8f0fa; color: #3a5070; font-weight: 700; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 7px 12px; text-align: left; white-space: nowrap; border-bottom: 2px solid #c5d8ee; }
+tbody tr { border-bottom: 1px solid #e8f0fa; }
+tbody td { padding: 6px 12px; color: #4a5a70; font-variant-numeric: tabular-nums; }
+tbody td.hour { color: #8898b0; }
+tbody td.so { color: #1a5f9f; font-weight: 600; }
+tbody td.note { color: #5a6a80; font-size: 0.74rem; }
+
+/* params table */
+.params-panel .panel-body { padding: 0; }
+.params-panel tbody td:first-child { color: #1a2233; font-weight: 600; }
+
+.demo-note { font-size: 0.7rem; color: #7a8aaa; padding: 0 14px 10px; font-style: italic; }
+
+/* footnote */
+.footnote { font-size: 0.68rem; color: #8898b0; border-top: 1px solid #c5d8ee; padding-top: 14px; margin-top: 20px; line-height: 1.65; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Storage Orders — Край на лошото наддаване</h1>
+  <a href="index.html">← Табло</a>
+  <a href="battery_spread_4h.html">Спред 4ч →</a>
+</header>
+
+<div class="page">
+
+  <div class="article-header">
+    <div class="eyebrow">Анализ · Пазарен дизайн · EUPHEMIA · 2026</div>
+    <h2>Storage Orders: Край на лошото наддаване</h2>
+    <p class="subtitle" style="font-size:1.05rem;font-weight:600;color:#3a4a60;margin:-4px 0 10px">По-ниски цени за потребителите и по-голяма печалба за батериите</p>
+    <p class="deck">Проблемът не е в отделната батерия, а в координацията. Всеки оператор подава график, без да знае какво правят останалите. На <a href="index.html#day=2026-06-30" style="color:#2d6bbf">30 юни</a> батериите зареждат в часове, които сами оскъпяват, и разреждат рано и евтино, докато истинският пик остава непокрит. На <a href="index.html#day=2026-11-22" style="color:#2d6bbf">22 ноември</a> флотът по наша груба оценка губи около 800 000 EUR за един ден. Storage orders дават на EUPHEMIA пълна картина и тя разпределя зареждането и разреждането така, че цените да се изравнят. Резултатът е <strong>по-ниски средни цени</strong> за пазара и <strong>по-голям спред</strong> за батериите.</p>
+    <div class="dateline">Цени ден напред IBEX/SDAC (15 мин.) и батериен флот по данни на ЕСО · България · <a href="index.html#day=2026-06-30" style="color:#2d6bbf">30 юни 2026 г.</a> · <a href="index.html#day=2026-11-22" style="color:#2d6bbf">22 ноември 2026 г.</a></div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-label">Днес</div>
+      <div class="kpi-val">Скокове</div>
+      <div class="kpi-sub">всички зареждат по едно и също време и сами вдигат цената</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Днес</div>
+      <div class="kpi-val">Рекорден пик</div>
+      <div class="kpi-sub">графиците разреждат рано, а късния пик не покриват</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Със storage orders</div>
+      <div class="kpi-val">Евтино зареждане</div>
+      <div class="kpi-sub">следва слънцето, без скокове</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Със storage orders</div>
+      <div class="kpi-val">Една вечерна цена</div>
+      <div class="kpi-sub">без евтина разпродажба и без рекорд</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Резултат</div>
+      <div class="kpi-val">По-голям спред</div>
+      <div class="kpi-sub">по-ниски цени за пазара, повече печалба на цикъл</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span>Цени ден напред на 15 мин. — <a href="index.html#day=2026-06-30" style="color:#fff">30 юни 2026 г.</a></span>
+      <div class="legend-row">
+        <div class="legend-item"><span class="swatch-bar"></span>Реална цена</div>
+        <div class="legend-item"><span class="swatch-line"></span>Със storage orders (симул.)</div>
+      </div>
+    </div>
+    <div id="chart"></div>
+    <div class="demo-note">Линията „Със storage orders“ е симулация с демонстрационна цел, не прогноза. Виж бележката в края.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span>Батериен флот (ЕСО), MW — разреждане +, зареждане −</span>
+      <div class="legend-row">
+        <div class="legend-item"><span class="swatch-bar"></span>Реално</div>
+        <div class="legend-item"><span class="swatch-line"></span>Със storage orders (симул.)</div>
+      </div>
+    </div>
+    <div id="fleet"></div>
+    <div class="demo-note">Линията „Със storage orders“ е симулация с демонстрационна цел, не прогноза. Виж бележката в края.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Проблемът</div>
+    <h3>Батериите следват прогнози, а не пазара</h3>
+    <p>Всеки оператор подава график ден напред, без да знае какво правят останалите. На българския пазар <strong>няма ограничение</strong> кога и на каква цена батерия купува или продава. <strong>AI оптимизаторите</strong> прогнозират утрешните цени и връщат готов график „зареждай тогава, разреждай тогава“. Всички виждат едни и същи „евтини“ и „скъпи“ часове и пращат флота там едновременно.</p>
+    <p><strong>Какво стана на 30 юни.</strong> Сутринта, когато токът е най-евтин, флотът почти не зарежда. По обяд всички зареждат едновременно и сами вдигат цената в пъти. Вечерта графиците пускат разреждането рано: батериите продават евтино и сами свалят цената още. Истинският пик идва късно вечерта, но графиците не са предвидили разреждане там и цената скача до най-високата за деня.</p>
+    <p><strong>Какво биха направили storage orders.</strong> EUPHEMIA вижда всички батерии наведнъж. Тя разпределя зареждането според слънчевия излишък, там където е евтино, без да вдига цената. Вечерта разрежда там, където цената е най-висока, а не където е предвидил графикът.</p>
+    <p><strong>Резултатът:</strong> по-евтино зареждане, по-евтин вечерен пик за купувачите и по-голям спред за батериите.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Най-лошият ден</div>
+    <h3>22 ноември 2026 г.: батериите губят стотици хиляди евро за един ден</h3>
+    <p>30 юни не е изключение. На <a href="index.html#day=2026-11-22" style="color:#2d6bbf">22 ноември</a> цената е почти равна през целия ден и реален спред няма. Флотът, вече много по-голям, все пак следва обичайния график „по обед зареждай, вечер разреждай“. Зареждането вдига обедната цена, разреждането сваля вечерната, и цената се обръща. Флотът купува скъпо и продава евтино. По груба оценка от данните на ЕСО и цените ден напред загубата е <strong>от порядъка на 800 000 EUR</strong> за деня. Точната сума зависи от реалните договори и сетълмент, които не виждаме.</p>
+    <p><strong>Какво биха направили storage orders.</strong> EUPHEMIA вижда, че ако всички батерии заредят, те сами ще стеснят спреда (канибализация). Затова тя пуска първо батериите, които са заявили най-малък нужен спред, и спира, когато спредът стане по-малък от заявеното от останалите. Зареждането и разреждането запазват формата си, но са по-малки. Цената за зареждане е една през целия обед, а за разреждане една през цялата вечер, без скокове и падове. Симулацията е само пример какво би могло да бъде.</p>
+    <p><strong>Минимален спред.</strong> Разликата остава колкото да покрие загубите, таксите и данъците. <strong>Няма място за всички:</strong> на ден като този циклят само най-евтините батерии. Ако всички опитат, спредът се обръща, както стана на 22 ноември.</p>
+    <p><strong>Резултатът:</strong> флотът излиза на малка печалба вместо голяма загуба, а средната цена за деня леко пада.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span><a href="index.html#day=2026-11-22" style="color:#fff">22 ноември 2026 г.</a> — цена (горе) и батериен флот, MW (долу)</span>
+      <div class="legend-row">
+        <div class="legend-item"><span class="swatch-bar"></span>Реално</div>
+        <div class="legend-item"><span class="swatch-line"></span>Със storage orders (симул.)</div>
+      </div>
+    </div>
+    <div id="nov-price" style="width:100%;height:220px"></div>
+    <div id="nov-fleet" style="width:100%;height:200px"></div>
+    <div class="demo-note">Колони: реални данни IBEX/SDAC (15 мин.) и ЕСО. Линия: симулация с демонстрационна цел. Зареждането и разреждането са реалните профили в по-малък мащаб; цените са изравнени при спред ~40 EUR/MWh (загуби, такси, данъци). Цената без флота е оценена линейно (0,03 EUR/MWh на MW обед, 0,06 вечер). Разреждане +, зареждане −.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Решението</div>
+    <h3>Storage orders оставят EUPHEMIA да реши кога</h3>
+    <p>Едно <strong>storage order</strong> в EUPHEMIA (европейският алгоритъм за съвместно изчистване ден напред) замества отделните оферти за покупка и продажба с физическо описание на актива. Алгоритъмът оптимизира целия ден наведнъж и вижда всички батерии едновременно.</p>
+  </div>
+
+  <!-- Params table -->
+  <div class="panel params-panel">
+    <div class="panel-header">Параметри на storage order — примерна батерия 100 MW / 400 MWh</div>
+    <div class="panel-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Параметър</th><th>Стойност</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td>Макс. мощност зареждане</td><td>100 MW</td><td>Колко бързо може да се напълни батерията</td></tr>
+            <tr><td>Макс. мощност разреждане</td><td>100 MW</td><td>Колко бързо може да отдаде</td></tr>
+            <tr><td>Капацитет</td><td>400 MWh</td><td>Общ размер на резервоара (4-часова продължителност)</td></tr>
+            <tr><td>Ефективност</td><td>90 %</td><td>100 MWh вход → 90 MWh изход</td></tr>
+            <tr><td>Цена на цикъла</td><td>~20–40 EUR/MWh</td><td>Износване + О&amp;П на MWh; под тази разлика батерията не цикли</td></tr>
+            <tr><td>Начално SoC</td><td>200 MWh</td><td>Половин капацитет в началото на деня</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Равни цени</div>
+    <h3>Една цена за зареждане, една цена за разреждане</h3>
+    <p>EUPHEMIA не изпълнява готови графици. Тя добавя зареждане в най-евтиния интервал, докато той престане да е най-евтин, после в следващия. Така всички интервали със зареждане излизат на една и съща ниска цена. Скок по обяд не може да се образува: ако някой интервал поскъпне, зареждането отива другаде.</p>
+    <p>Разреждането работи огледално: първо в най-скъпия интервал, докато той спре да е най-скъп. Ранната вечер вече не се разпродава евтино, а разреждането отива в истинския пик. Целият вечерен пик излиза на една цена, без върхове и без падове. Същото важи и през нощта.</p>
+    <p><strong>На 30 юни</strong> това означава зареждане по слънцето на цена близо до най-ниската за деня, вместо скокове по обяд. Вечер цената е една, вместо евтина разпродажба рано и рекорд късно. В пика флотът има нужда от малко повече мощност.</p>
+  </div>
+  <div class="section">
+    <div class="section-label">Резултатът</div>
+    <h3>Какво се променя за флота и за пазара</h3>
+    <p><strong>Зареждането поевтинява</strong>, защото флотът спира да вдига собствената си цена. За същата енергия плаща много по-малко.</p>
+    <p><strong>Разреждането също поевтинява.</strong> Днес вечерта има две грешки: разреждане, пуснато рано и евтино, и късен пик, който никой график не покрива. Изравняването маха и двете, и купувачите не плащат пика.</p>
+    <p><strong>Спредът расте.</strong> За батериите е важна разликата, не коя да е от двете цени. Те печелят повече от по-евтиното зареждане, отколкото губят от по-ниската вечерна цена.</p>
+    <p><strong>Средната цена за деня пада.</strong> Скоковете по обяд и рекордите вечер изчезват. В примера за 30 юни средната цена за деня пада с около 10 %.</p>
+    <p><strong>Кой печели и кой губи.</strong> Печелят батериите (по-голям спред) и потребителите (по-малко скокове през деня и по-евтина вечер). За сметка на това губят слънчевите централи, които вече не хващат скоковете по обяд, и производителите в пиковите часове, които вече не продават на рекордни цени.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">Цени за флота — днес срещу storage orders</div>
+    <div class="panel-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Зареждане</th><th>Разреждане</th><th>Спред</th></tr></thead>
+          <tbody>
+            <tr><td class="hour">Днес</td><td>54,6 EUR/MWh</td><td>315 EUR/MWh</td><td>~260 EUR/MWh</td></tr>
+            <tr><td class="hour">Storage orders</td><td class="so">~15 EUR/MWh</td><td class="so">~291 EUR/MWh</td><td class="so">~276 EUR/MWh</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p><strong>Дългосрочно:</strong> с повече батерии под storage orders обедът ще поскъпва, а вечерта ще поевтинява, докато спредът покрие само загубите и цикъла. Това е нормална конкуренция, а резултатът е по-ниски средни цени за всички.</p>
+  </div>
+
+  <!-- Status -->
+  <div class="section">
+    <div class="section-label">Статус</div>
+    <h3>Кога влиза в сила?</h3>
+    <p>NEMO Committee проведе публична консултация юни–юли 2026 г., а тестовете с 2 118 storage orders в 25 зони на наддаване генерираха 139 млн. EUR кумулативен излишък. Пускането в производство се очаква <strong>Q4 2027 г.</strong>, след регулаторно одобрение от ACER. Eurelectric (юли 2026) приветства механизма, но поиска повече данни за алгоритмичното въздействие при мащабиране.</p>
+    <p>При активиране, операторите на BESS в България ще могат да подават storage orders директно чрез своя БОП (балансово отговорна страна). Параметрите за цена на цикъла и стойност на енергията в края на деня са ключовите входни данни.</p>
+  </div>
+
+  <!-- Docs section -->
+  <div class="section">
+    <div class="section-label">Официална документация</div>
+    <h3>Материали от NEMO Committee и индустрия</h3>
+    <p style="font-size:0.82rem;line-height:1.7">
+      <a href="https://www.nemo-committee.eu/news-detail/public-consultation-storage-orders-in-sdac" target="_blank" style="color:#2d6bbf">NEMO Committee — Публична консултация за storage orders в SDAC</a> — официалната страница с информационен документ и въпросник (1 юни – 14 юли 2026 г.)<br>
+      <a href="https://www.nemo-committee.eu/assets/files/2026-06-16-storage-orders-webinar-clean-final-47b01e4fd424666fefe57e5f5144f1c6.pdf" target="_blank" style="color:#2d6bbf">NEMO Committee — Уебинар 16 юни 2026 г. (PDF)</a> — детайлно представяне на механизма, параметрите и Q&amp;A<br>
+      <a href="https://www.nemo-committee.eu/assets/files/storage-order-qa-clean-2cff8c9802ada2ad8842850c5354abf9.pdf" target="_blank" style="color:#2d6bbf">NEMO Committee — Q&amp;A за storage orders (PDF)</a> — отговори на индустриалните въпроси<br>
+      <a href="https://www.eurelectric.org/publications/eurelectric-consultation-response-storage-order-in-the-single-day-ahead-coupling-sdac/" target="_blank" style="color:#2d6bbf">Eurelectric — Отговор на консултацията (юли 2026 г.)</a> — позиция на европейската енергийна индустрия
+    </p>
+  </div>
+
+  <div class="footnote">
+    <strong>Данни:</strong> Цени ден напред IBEX/SDAC, България, 30 юни 2026 г., 15-минутна резолюция (96 интервала, софийско време). Зареждане и разреждане на батерийния флот: SCADA данни на ЕСО, осреднени по 15 мин. <strong>Симулация:</strong> същата енергия за зареждане и разреждане като реалния флот, преразпределена за равна цена. Зареждането следва слънчевия излишък (ФЕЦ над ~2 000 MW по данни на ЕСО): от ~70 MW в 08:30 до ~1 560 MW около 12:00, после спада до ~560 MW в 17:00. Цената остава на реалното дъно (до 15 EUR/MWh), защото реалните данни показват 15–17 EUR/MWh при 1 580 MW. Вечер цената без батерии се оценява линейно (0,4 EUR/MWh на MW; нощем 0,1) и разреждането се разпределя така, че цената да е една. <strong>Симулираните стойности са само с демонстрационна цел</strong>: показват посоката на ефекта, не точни цени. Резултатите, не отчитат небаланс, мрежови такси или данъци.
+  </div>
+
+</div>
+
+<script>
+const slots = Array.from({length:96}, (_,i) => `${String(Math.floor(i/4)).padStart(2,'0')}:${String(i%4*15).padStart(2,'0')}`);
+// 30 Jun 2026, 15-min. price: IBEX/SDAC BG DA; ch/dis: ESO SCADA fleet MW; sim/so: storage-order simulation
+const price = [201.62, 165.35, 165.35, 159.08, 207.68, 193.45, 180.01, 174.35, 189.84, 173.91, 155.41, 150.37, 160.35, 155.28, 156.02, 154.64, 166.89, 157.37, 155.37, 154.2, 161.74, 155.82, 156.56, 156.23, 149.12, 165.01, 159.4, 171.68, 162.78, 176.73, 140.65, 118.27, 110.15, 100.77, 10.0, 9.99, 15.01, 10.0, 13.64, 13.64, 65.85, 48.36, 16.52, 15.33, 105.0, 65.85, 65.85, 65.85, 65.84, 65.85, 80.0, 71.58, 100.09, 105.0, 65.84, 65.84, 18.0, 15.34, 40.0, 60.0, 65.84, 65.78, 65.85, 70.09, 15.33, 30.82, 15.33, 42.5, 12.73, 65.84, 65.85, 117.64, 120.0, 154.73, 286.33, 171.74, 297.78, 160.15, 164.24, 160.15, 185.73, 279.39, 184.65, 350.22, 350.03, 405.68, 500.0, 365.99, 519.29, 316.17, 306.77, 336.63, 225.28, 300.0, 297.77, 228.88];
+const sim   = [181.0, 181.0, 181.0, 181.0, 181.0, 181.0, 181.0, 180.9, 181.0, 177.3, 155.2, 148.7, 158.9, 154.2, 154.4, 151.2, 162.3, 152.2, 152.3, 153.2, 159.2, 154.2, 153.8, 152.8, 145.7, 158.7, 155.6, 169.2, 165.2, 178.3, 140.2, 116.3, 109.4, 100.6, 10.0, 10.0, 15.0, 10.0, 13.6, 13.6, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 12.7, 59.2, 63.8, 117.0, 103.6, 141.9, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6, 290.6];
+const ch    = [33, 34, 36, 35, 34, 35, 36, 36, 35, 39, 37, 33, 33, 33, 33, 41, 55, 59, 49, 48, 46, 46, 43, 40, 39, 72, 55, 44, 39, 36, 43, 78, 37, 12, 157, 245, 365, 507, 879, 1142, 1382, 1509, 1574, 1588, 1808, 1906, 1923, 1879, 1837, 1722, 1632, 1603, 1448, 1346, 1320, 1280, 1356, 1402, 1390, 1295, 1066, 826, 734, 627, 708, 666, 572, 498, 436, 223, 72, 26, 46, 39, 22, 30, 18, 19, 10, 3, 2, 1, 14, 7, 1, 0, 0, 7, 21, 8, 1, 15, 16, 3, 16, 13];
+const dis   = [955, 746, 546, 490, 460, 432, 257, 102, 102, 73, 35, 16, 19, 22, 17, 7, 9, 7, 18, 38, 21, 30, 15, 6, 5, 9, 17, 19, 63, 52, 29, 14, 13, 6, 2, 2, 4, 2, 6, 0, 1, 0, 0, 0, 10, 0, 0, 15, 0, 5, 7, 4, 104, 240, 96, 2, 16, 15, 15, 10, 0, 0, 4, 6, 3, 0, 1, 2, 1, 3, 4, 3, 5, 7, 321, 409, 913, 915, 803, 1043, 1735, 2288, 2186, 2349, 2378, 2345, 2315, 2185, 2013, 1904, 1819, 1712, 1611, 1534, 1355, 814];
+const so    = [1128, 555, 353, 235, 692, 521, 211, 0, 155, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -68, -141, -291, -451, -632, -892, -1068, -1206, -1318, -1378, -1435, -1481, -1485, -1515, -1527, -1564, -1538, -1533, -1508, -1519, -1548, -1495, -1530, -1475, -1432, -1401, -1293, -1384, -1299, -1185, -1004, -844, -817, -663, -557, 0, 0, 0, 0, 0, 288, 82, 913, 570, 477, 714, 1471, 2259, 1907, 2491, 2526, 2633, 2839, 2367, 2564, 1960, 1858, 1812, 1432, 1555, 1357, 647];
+const fleet = dis.map((x, i) => x - ch[i]);
+
+const BAR = '#b8c4d4', LINE = '#1a5f9f', INK = '#3a4a60';
+const ticks = slots.filter((_, i) => i % 12 === 0);
+const base = {
+  paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+  margin: {t: 16, r: 14, b: 36, l: 56},
+  bargap: 0.15, showlegend: false, hovermode: 'x unified',
+  xaxis: {type: 'category', tickvals: ticks, ticktext: ticks, gridcolor: '#eef2f7',
+          tickfont: {color: '#7a8aaa', size: 11}, showline: false, zeroline: false},
+};
+const note = (x, y, text, ax, ay) => ({x, y, text, showarrow: true, arrowhead: 0, arrowwidth: 1,
+  ax, ay, font: {size: 10, color: INK}, arrowcolor: '#8898b0'});
+
+Plotly.newPlot('chart', [
+  {type: 'bar', x: slots, y: price, marker: {color: BAR},
+   hovertemplate: '%{x}: <b>%{y} EUR/MWh</b><extra>реално</extra>'},
+  {type: 'scatter', x: slots, y: sim, mode: 'lines', line: {color: LINE, width: 2.5, shape: 'hvh'},
+   hovertemplate: '%{y:.0f} EUR/MWh<extra>SO</extra>'},
+], {...base,
+  yaxis: {title: {text: 'EUR/MWh', font: {color: '#5a7090', size: 11}}, gridcolor: '#eef2f7',
+          tickfont: {color: '#5a7090', size: 11}, zeroline: false},
+  annotations: [
+    note('11:00', 105, '105: застъпено зареждане', -20, -45),
+    note('22:00', 519, '519 → SO 291', -40, -5),
+    note('12:45', 15, 'SO зареждане: следва слънчевия излишък,<br>~15 (днес ср. 55)', -90, -40),
+    note('19:00', 291, 'SO разреждане: една цена ~291<br>(днес ср. 315)', -70, -80),
+    {x: '15:30', y: 291, ax: '15:30', ay: 15, axref: 'x', ayref: 'y', showarrow: true,
+     arrowhead: 2, arrowside: 'end+start', arrowwidth: 1, arrowcolor: LINE, text: ''},
+    {x: '15:30', y: 155, text: 'спред ~276<br>(днес ~260)', showarrow: false, xanchor: 'left', xshift: 6,
+     font: {size: 10, color: LINE}},
+  ]}, {responsive: true, displayModeBar: false});
+
+Plotly.newPlot('fleet', [
+  {type: 'bar', x: slots, y: fleet, marker: {color: BAR},
+   hovertemplate: '%{x}: <b>%{y} MW</b><extra>реално</extra>'},
+  {type: 'scatter', x: slots, y: so, mode: 'lines', line: {color: LINE, width: 2.5, shape: 'hvh'},
+   hovertemplate: '%{y} MW<extra>SO</extra>'},
+], {...base,
+  yaxis: {title: {text: 'MW', font: {color: '#5a7090', size: 11}}, gridcolor: '#eef2f7',
+          tickfont: {color: '#5a7090', size: 11}, zerolinecolor: '#c5d0de'},
+  annotations: [
+    note('12:15', -1564, 'SO: следва слънчевия излишък', 0, 40),
+    note('21:30', 2839, 'SO: до ~2 840 MW в пика', -70, -10),
+    note('19:30', 803, 'разрежда при 160–186', -40, -50),
+    note('23:45', 814, 'графикът намалява в пика', -40, -40),
+  ]}, {responsive: true, displayModeBar: false});
+
+// 22 Nov 2026 — bars: real data; lines: storage-order simulation (demo)
+const novPrice = [198.8, 194.04, 191.1, 185.57, 196.3, 200.0, 200.0, 194.11, 194.65, 191.14, 190.81, 189.13, 192.6, 191.1, 189.83, 188.16, 189.89, 189.95, 190.24, 190.86, 189.87, 191.15, 192.29, 193.34, 192.44, 194.91, 196.56, 200.0, 200.0, 203.9, 205.08, 206.08, 201.66, 201.79, 200.0, 200.0, 200.0, 199.78, 157.4, 122.84, 212.33, 212.08, 208.19, 202.44, 214.57, 211.35, 205.6, 206.23, 175.02, 194.98, 168.18, 186.99, 184.35, 155.75, 184.14, 165.03, 166.64, 125.04, 160.0, 165.02, 160.03, 200.0, 210.62, 231.02, 226.35, 237.28, 246.83, 235.04, 123.7, 167.13, 127.09, 99.98, 155.01, 99.27, 99.26, 155.0, 155.0, 182.05, 191.8, 197.45, 200.0, 198.61, 194.83, 201.68, 202.19, 204.93, 204.91, 207.45, 215.2, 208.61, 204.83, 197.2, 209.03, 201.8, 181.21, 139.53];
+const novSim   = [198.8, 194.0, 191.1, 185.6, 196.3, 200.0, 200.0, 194.1, 194.7, 191.1, 190.8, 189.1, 192.6, 191.1, 189.8, 188.2, 189.9, 189.9, 190.2, 190.9, 189.9, 191.2, 192.3, 193.3, 192.4, 194.9, 196.6, 200.0, 200.0, 203.9, 205.1, 206.1, 201.7, 201.8, 201.5, 196.0, 191.2, 183.8, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 158.2, 204.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 196.6, 215.2, 208.6, 204.8, 197.2, 209.0, 201.8, 181.2, 139.5];
+const novSo    = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -87, -191, -347, -629, -1132, -1630, -1912, -2234, -2349, -2327, -2360, -2486, -2612, -2469, -2391, -2306, -2167, -1915, -1769, -1563, -1289, -1004, -803, -465, -237, -69, 120, 308, 612, 744, 892, 1116, 1357, 1698, 1953, 2026, 1972, 1948, 1995, 1958, 1964, 1943, 1721, 1673, 1648, 1500, 1333, 1172, 833, 583, 401, 294, 158, 335, 358, 128, 123, 0, 0, 0, 0];
+const novNet   = [89, 28, -10, -25, 56, 20, 25, 88, 31, -4, 233, 251, 45, -31, 15, 35, 44, 48, 25, 89, 46, 28, 18, -3, 40, 36, 58, 173, 106, 57, 145, 173, 70, 72, 49, -134, -294, -534, -967, -1741, -2508, -2942, -3437, -3614, -3580, -3630, -3824, -4019, -3799, -3678, -3548, -3334, -2946, -2722, -2405, -1983, -1545, -1235, -715, -364, -106, 154, 397, 789, 959, 1149, 1438, 1748, 2188, 2517, 2611, 2541, 2510, 2571, 2523, 2530, 2504, 2218, 2156, 2124, 1933, 1717, 1510, 1073, 751, 517, 379, 204, 431, 461, 165, 159, 128, -12, -26, -198];
+Plotly.newPlot('nov-price', [
+  {type: 'bar', x: slots, y: novPrice, marker: {color: BAR},
+   hovertemplate: '%{x}: <b>%{y} EUR/MWh</b><extra>реално</extra>'},
+  {type: 'scatter', x: slots, y: novSim, mode: 'lines', line: {color: LINE, width: 2.5, shape: 'hvh'},
+   hovertemplate: '%{y:.0f} EUR/MWh<extra>SO</extra>'},
+], {...base, margin: {t: 12, r: 14, b: 24, l: 56},
+  yaxis: {title: {text: 'EUR/MWh', font: {color: '#5a7090', size: 11}}, gridcolor: '#eef2f7',
+          tickfont: {color: '#5a7090', size: 11}, zeroline: false, range: [0, 300]},
+  annotations: [
+    note('11:00', 215, 'зареждане вдига<br>цената до 215', -40, -30),
+    note('18:15', 99, 'разреждане я сваля до 99', 50, 35),
+    note('12:30', 158, 'SO: една цена ~158', 0, 55),
+    note('19:30', 197, 'SO: една цена ~197 (спред ~40)', 0, -50),
+  ]}, {responsive: true, displayModeBar: false});
+Plotly.newPlot('nov-fleet', [
+  {type: 'bar', x: slots, y: novNet, marker: {color: BAR},
+   hovertemplate: '%{x}: <b>%{y} MW</b><extra>реално</extra>'},
+  {type: 'scatter', x: slots, y: novSo, mode: 'lines', line: {color: LINE, width: 2.5, shape: 'hvh'},
+   hovertemplate: '%{y} MW<extra>SO</extra>'},
+], {...base, margin: {t: 8, r: 14, b: 36, l: 56},
+  yaxis: {title: {text: 'MW', font: {color: '#5a7090', size: 11}}, gridcolor: '#eef2f7',
+          tickfont: {color: '#5a7090', size: 11}, zerolinecolor: '#c5d0de'},
+  annotations: [
+    note('11:45', -4019, '−4 000 MW при 206', 50, 10),
+    note('17:30', 2625, '+2 600 MW при 127', 50, 5),
+  ]}, {responsive: true, displayModeBar: false});
+</script>
+</body>
+</html>
