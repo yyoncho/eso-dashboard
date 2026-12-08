@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-07-load-dip-small-hydro-negative",
+    "date": "2026-12-07",
+    "fields": [
+      "Товар на РБ",
+      "load_mw",
+      "Малки ВЕЦ",
+      "gen_total_mw"
+    ],
+    "window_utc": {
+      "start": "2026-12-07T11:58:44Z",
+      "end": "2026-12-07T12:25:16Z"
+    },
+    "records_affected": 6,
+    "description": "ESO's live feed reported Малки ВЕЦ at about -2200 MW (labelled with a negative percentage, so fetch.py stored it under a key like 'Малки ВЕЦ -42,08%'). ESO's Товар на РБ dropped by the same ~2300 MW, giving a ~30-minute load dip at midday (13:58-14:25 BG).",
+    "observed_min_mw": 4568.7,
+    "correction_method": "Load replaced with ENTSO-E actual total load (BG, hourly), interpolated to poll times and scaled linearly between the ESO/ENTSO-E ratios at the boundary polls. Малки ВЕЦ linearly interpolated between neighbours (~80 MW) and the malformed key removed; gen_total_mw re-added the corrected small hydro. Cross-check: ESO load + hydro swing gives values within ~100 MW of the ENTSO-E-based fix. Originals kept in _raw_backup.",
+    "status": "corrected",
+    "note": "Root cause in fetch.py: label regex does not accept a negative percentage. Not changed (manual per-incident fixes only)."
+  },
+  {
     "id": "2026-09-27-battery-charge-discharge-frozen-overnight",
     "date": "2026-09-27",
     "fields": [
