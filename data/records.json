@@ -91,11 +91,11 @@
     "snap_ts": null
   },
   "peak_consumption": {
-    "val": 10104.2,
+    "val": 10112.0,
     "label": "Пиково натоварване на мрежата",
     "unit": "MW",
     "date": "2026-12-17",
-    "snap_ts": "2026-12-17T10:53:17Z"
+    "snap_ts": "2026-12-17T10:58:33Z"
   },
   "peak_gen_daylight": {
     "val": 8996.3,
