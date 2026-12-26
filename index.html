@@ -1313,13 +1313,13 @@ function updateTotalStats(binned, pd, dateStr, endDateStr) {
     const small = (t) => `<span title="${t}" style="letter-spacing:0;font-size:0.5rem">${t}</span>`;
     // Equation cards share a tinted background + dark underline so they read as one group (no size change).
     const grp = 'background:#eaf2fb;box-shadow:inset 0 -3px 0 #004494;';
-    // Общо производство + внос (if importing) = общо потребление + батерии + помпи + износ (if exporting)
+    // Общо производство + внос (if importing) = общо потребление + помпи + износ (if exporting) + батерии (last)
     html += statItem('#004494', small('Общо производство'), genTotalGwh.toFixed(1), 'GWh', '', grp);
     if (imp) html += statItem('#c62828', 'Внос', netImpMwh.toFixed(1), 'GWh', op('+'), grp);
     html += statItem('#8a3a00', small('Общо потребление'), loadMwh.toFixed(1), 'GWh', op('='), grp)
-      + statItem('#8e24aa', 'Батерии', battChgMwh.toFixed(1), 'GWh', op('+'), grp)
       + statItem('#0369a1', 'Помпи', pumpsAllMwh.toFixed(1), 'GWh', op('+'), grp);
     if (!imp) html += statItem('#2e7d32', 'Износ', (-netImpMwh).toFixed(1), 'GWh', op('+'), grp);
+    html += statItem('#8e24aa', 'Батерии', battChgMwh.toFixed(1), 'GWh', op('+'), grp);
   }
   for (const s of sources) html += keyItem(s.color, s.label, s.key);
   if (!reMode && !hiddenGenKeys.has('_batt')) {
