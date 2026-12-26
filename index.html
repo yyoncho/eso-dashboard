@@ -1214,7 +1214,7 @@ function updateTotalStats(binned, pd, dateStr, endDateStr) {
   totals['_batt'] = 0; mwhTotals['_batt'] = 0; eurTotals['_batt'] = 0;
   let battChgCost = 0, battChgMwh = 0;
   let pumpsChgCost = 0, pumpsChgMwh = 0;
-  let loadMwh = 0;
+  let loadMwh = 0, pumpsAllMwh = 0, netImpMwh = 0;
   for (const b of binned) {
     const mwhScale = (15/60) / 1000;
     const pr = priceByBin[b.ts] ?? NaN;
@@ -1241,6 +1241,8 @@ function updateTotalStats(binned, pd, dateStr, endDateStr) {
     if (eurScale !== null) eurTotals['_batt'] += bd * eurScale;
 
     loadMwh += Math.max(0, b['load_mw'] || 0) * mwhScale;
+    pumpsAllMwh += Math.max(0, b['pumps_mw'] || 0) * mwhScale;
+    netImpMwh += (isFinite(b['net_import_mw']) ? b['net_import_mw'] : 0) * mwhScale;
   }
   const unit = eurMode ? 'млн.€' : 'GWh';
   const dec  = eurMode ? 2 : 3;
@@ -1254,8 +1256,8 @@ function updateTotalStats(binned, pd, dateStr, endDateStr) {
     const p = avgPr(key);
     return isFinite(p) ? `<div style="font-size:0.58rem;color:#8a9ab0;margin-top:1px;">@ ${p.toFixed(0)} €/MWh</div>` : '';
   };
-  const statItem = (color, label, val, unitStr, sub) =>
-    `<div class="stat-card" style="border-top-color:${color}"><div class="stat-label">${label}</div><div class="stat-val">${val}</div><div class="stat-unit">${unitStr}</div>${sub||''}</div>`;
+  const statItem = (color, label, val, unitStr, sub, extraStyle) =>
+    `<div class="stat-card" style="border-top-color:${color};position:relative;${extraStyle||''}"><div class="stat-label">${label}</div><div class="stat-val">${val}</div><div class="stat-unit">${unitStr}</div>${sub||''}</div>`;
   const keyItem = (color, label, key) => statItem(color, label, totals[key].toFixed(dec), unit, priceTag(key));
 
   const sources = (reMode ? GEN_SERIES.filter(s => RE_KEYS.has(s.key)) : GEN_SERIES)
@@ -1304,8 +1306,20 @@ function updateTotalStats(binned, pd, dateStr, endDateStr) {
   // "total consumption revenue" figure wouldn't mean anything).
   if (!reMode) {
     const genTotalGwh = GEN_SERIES.reduce((s, k) => s + mwhTotals[k.key], 0) + mwhTotals['_batt'];
-    html += statItem('#004494', 'Общо производство', genTotalGwh.toFixed(1), 'GWh');
-    html += statItem('#8a3a00', 'Общо потребление',  loadMwh.toFixed(1),     'GWh');
+    // Balance: generation + import (if importing) = load + batteries + pumps + export (if exporting).
+    // The operators are tiny, pale, absolutely-positioned marks in the gap to the left of each card, so card sizes and the grid layout are unchanged.
+    const op = (t) => `<span style="position:absolute;top:50%;left:-11px;width:14px;margin-top:-8px;text-align:center;font-size:1rem;font-weight:700;line-height:1;color:#5a7090;pointer-events:none;">${t}</span>`;
+    const imp = netImpMwh >= 0;
+    const small = (t) => `<span title="${t}" style="letter-spacing:0;font-size:0.5rem">${t}</span>`;
+    // Equation cards share a tinted background + dark underline so they read as one group (no size change).
+    const grp = 'background:#eaf2fb;box-shadow:inset 0 -3px 0 #004494;';
+    // Общо производство + внос (if importing) = общо потребление + батерии + помпи + износ (if exporting)
+    html += statItem('#004494', small('Общо производство'), genTotalGwh.toFixed(1), 'GWh', '', grp);
+    if (imp) html += statItem('#c62828', 'Внос', netImpMwh.toFixed(1), 'GWh', op('+'), grp);
+    html += statItem('#8a3a00', small('Общо потребление'), loadMwh.toFixed(1), 'GWh', op('='), grp)
+      + statItem('#8e24aa', 'Батерии', battChgMwh.toFixed(1), 'GWh', op('+'), grp)
+      + statItem('#0369a1', 'Помпи', pumpsAllMwh.toFixed(1), 'GWh', op('+'), grp);
+    if (!imp) html += statItem('#2e7d32', 'Износ', (-netImpMwh).toFixed(1), 'GWh', op('+'), grp);
   }
   for (const s of sources) html += keyItem(s.color, s.label, s.key);
   if (!reMode && !hiddenGenKeys.has('_batt')) {
