@@ -2284,13 +2284,28 @@ function updateTimestampRange(start, end, n) {
 // ══════════════════════════════════════════════════════════════════════════════
 //  SNAPSHOT SCRUBBER
 // ══════════════════════════════════════════════════════════════════════════════
+// Keep the sticky scrubber glued under the sticky header. The header's height
+// changes after load (phone rotation, wrapping controls, font load), so a one-time
+// offset left the slider "disconnected" from the header on mobile.
+function syncScrubberTop() {
+  const el = document.getElementById('snap-scrubber');
+  const h  = document.querySelector('header');
+  if (el && h) el.style.top = h.offsetHeight + 'px';
+}
+(function () {
+  const h = document.querySelector('header');
+  if (h && 'ResizeObserver' in window) new ResizeObserver(syncScrubberTop).observe(h, { box: 'border-box' });
+  window.addEventListener('resize', syncScrubberTop);
+  window.addEventListener('orientationchange', syncScrubberTop);
+})();
+
 function updateScrubber(records) {
   const el = document.getElementById('snap-scrubber');
   const slider = document.getElementById('snap-slider');
   const isToday = currentDay === null;
   if (records.length > 1) {
     el.style.display = 'flex';
-    el.style.top = (document.querySelector('header').offsetHeight) + 'px';
+    syncScrubberTop();
   } else {
     el.style.display = 'none';
   }
